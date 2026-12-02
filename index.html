@@ -33,7 +33,7 @@
   <label class="lembrar"><input id="l" type="checkbox" checked> Lembrar neste aparelho</label>
   <button id="b" type="submit">Entrar</button>
   <div id="msg" role="status"></div>
-  <div class="ver">versão 2026-12-02d</div>
+  <div class="ver">versão 2026-12-02e</div>
 </form>
 <script>
 (function () {
@@ -76,6 +76,16 @@
     }).then(function (r) {
       if (lembrar) gravar(CH, de64(bruta)); else gravar(CH, null);
       var html = r[0];
+      // arquivos pedidos sob demanda pelo app (textos e figuras da Leitura): baixa <arquivo>.bin, decifra e descompacta
+      var ponte = '<script>window.PSCPP_CRIPTO=(function(){var raw="' + de64(bruta) + '",k=null,sub=crypto.subtle;' +
+        'function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}' +
+        'function chave(){return k||(k=sub.importKey("raw",b64(raw),"AES-GCM",false,["decrypt"]));}' +
+        'function bin(rel){return fetch(rel+".bin").then(function(r){if(!r.ok)throw new Error("não consegui baixar "+rel+" ("+r.status+")");return r.arrayBuffer();})' +
+        '.then(function(b){var u=new Uint8Array(b);return chave().then(function(kk){return sub.decrypt({name:"AES-GCM",iv:u.slice(0,12)},kk,u.slice(12));});})' +
+        '.then(function(z){return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip")));});}' +
+        'return{texto:function(rel){return bin(rel).then(function(r){return r.text();});},' +
+        'url:function(rel){return bin(rel).then(function(r){return r.arrayBuffer();}).then(function(a){return URL.createObjectURL(new Blob([a],{type:/\\.png$/i.test(rel)?"image/png":"image/jpeg"}));});}};})();<\/script>';
+      var i0 = html.indexOf('<script'); html = i0 >= 0 ? html.slice(0, i0) + ponte + html.slice(i0) : ponte + html;
       M.partes.forEach(function (p, i) {
         var url = URL.createObjectURL(new Blob([r[i + 1]], { type: 'text/javascript' }));
         html = html.replace('<script src="' + p.src + '"><\/script>', '<script src="' + url + '"><\/script>');
